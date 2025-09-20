@@ -1,0 +1,91 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_token_end.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: abdo <abdo@student.42.fr>                  +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/09/16 11:04:23 by sabderra          #+#    #+#             */
+/*   Updated: 2025/09/17 14:09:22 by abdo             ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
+#include "../main.h"
+
+static int	handle_dollar_quote(char *s, int i)
+{
+	char	quote;
+
+	quote = s[i + 1];
+	i += 2;
+	while (s[i] && s[i] != quote)
+		i++;
+	if (s[i] == quote)
+		i++;
+	return (i);
+}
+
+static int	handle_redirection(char *s, int i)
+{
+	if (s[i + 1] == s[i])
+		return (i + 2);
+	return (i + 1);
+}
+
+static int	handle_normal_quotes(char *s, int i)
+{
+	char	quote;
+
+	quote = s[i];
+	i++;
+	while (s[i] && s[i] != quote)
+		i++;
+	if (s[i] == quote)
+		i++;
+	return (i);
+}
+
+int	get_token_end(char *s, int i)
+{
+	if (s[i] == '$' && (s[i + 1] == '\'' || s[i + 1] == '"'))
+		return (handle_dollar_quote(s, i));
+	if (s[i] == '<' || s[i] == '>')
+		return (handle_redirection(s, i));
+	if (s[i] == '|')
+		return (i + 1);
+	if (s[i] == '"' || s[i] == '\'')
+		return (handle_normal_quotes(s, i));
+	while (s[i] && !ft_isspace(s[i]) && s[i] != '"' && s[i] != '\''
+		&& s[i] != '<' && s[i] != '>' && s[i] != '|')
+		i++;
+	return (i);
+}
+
+void	clean_all_tokens(t_token *curr)
+{
+	size_t	len;
+	char	*clean;
+
+	while (curr)
+	{
+		if (curr->value && curr->has_quote)
+		{
+			len = ft_strlen(curr->value);
+			if ((curr->value[0] == '\'' && curr->value[len - 1] == '\'')
+				|| (curr->value[0] == '"' && curr->value[len - 1] == '"'))
+			{
+				clean = ft_strndup(curr->value + 1, len - 2);
+				free(curr->value);
+				curr->value = clean;
+				curr->has_quote = 0;
+			}
+		}
+		else
+		{
+			clean = remove_quotes(curr->value);
+			free(curr->value);
+			curr->value = clean;
+		}
+		curr = curr->next;
+	}
+}
